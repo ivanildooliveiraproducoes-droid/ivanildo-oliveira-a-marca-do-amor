@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b18">
+  <meta name="description" content="Ouça e baixe músicas de A Marca do Amor — Ivanildo Oliveira Produções.">
+  <title>A Marca do Amor — Ivanildo Oliveira Produções</title>
+  <style>
+    :root{color-scheme:dark;--bg:#100b18;--panel:#1b1429;--panel2:#261b39;--pink:#ff4388;--purple:#8b65ff;--text:#fbf8ff;--muted:#b9aecb;--line:#ffffff20}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 50% -15%,#442064 0,transparent 58%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    button,input{font:inherit}.app{width:min(900px,100%);margin:auto}header,.panel,.track{background:var(--panel);border:1px solid var(--line);border-radius:18px}header{padding:22px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;gap:14px;align-items:center}.mark{width:50px;height:50px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,var(--pink),var(--purple));font-size:25px}h1{font-size:clamp(1.2rem,4vw,1.7rem);margin:0}.subtitle,.muted,.track-artist{color:var(--muted)}.subtitle{font-size:.92rem}.count{white-space:nowrap;font-size:.9rem;color:var(--muted)}
+    .panel{margin-top:16px;padding:20px}.now-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.now-title{font-size:1.2rem;font-weight:750;margin:4px 0 0}.now-artist{color:var(--muted);margin:0 0 14px}audio{display:block;width:100%;margin:12px 0 16px;accent-color:var(--pink)}.controls{display:flex;gap:10px;flex-wrap:wrap}.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);text-decoration:none;font-weight:650;cursor:pointer}.button:hover{border-color:var(--pink)}.button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}.primary{background:linear-gradient(120deg,var(--pink),var(--purple));border:0}.button[aria-disabled=true]{opacity:.5;pointer-events:none}
+    .list-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:24px 0 10px}.list-head h2{font-size:1.1rem;margin:0}.search{width:min(340px,100%);padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text)}ul{display:grid;gap:9px;list-style:none;padding:0;margin:0}.track{padding:12px 14px;display:flex;align-items:center;gap:12px}.track.active{border-color:var(--pink);background:#281b3d}.track-play{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--purple));color:white;cursor:pointer;font-size:1rem}.track-info{flex:1;min-width:0}.track-title{display:block;font-weight:700;overflow-wrap:anywhere}.track-artist{font-size:.88rem}.download{flex:0 0 auto}.empty{padding:25px 14px;text-align:center;color:var(--muted);background:#ffffff08;border:1px dashed var(--line);border-radius:14px}.empty strong{color:var(--text)}.error{color:#ffb5c3}.foot{margin:18px 4px 0;color:var(--muted);font-size:.84rem;text-align:center}
+    @media(max-width:560px){body{padding:14px}.panel{padding:16px}header{padding:17px}.list-head{align-items:stretch;flex-direction:column}.search{width:100%}.track{padding:10px}.download{padding:8px 10px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand"><div class="mark" aria-hidden="true">♫</div><div><h1>A Marca do Amor</h1><div class="subtitle">Ivanildo Oliveira Produções · Player de músicas</div></div></div>
+      <div id="count" class="count" aria-live="polite">Carregando…</div>
+    </header>
+
+    <section class="panel" aria-label="Player de música">
+      <div class="now-label">Tocando agora</div>
+      <div id="nowTitle" class="now-title">Escolha uma música</div>
+      <p id="nowArtist" class="now-artist">As músicas disponíveis aparecerão na lista.</p>
+      <audio id="player" controls preload="metadata" aria-label="Reprodutor de áudio"></audio>
+      <div class="controls">
+        <button id="prev" class="button" type="button">‹ Anterior</button>
+        <button id="next" class="button" type="button">Próxima ›</button>
+        <a id="currentDownload" class="button primary" href="#" download aria-disabled="true">⇩ Baixar música</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="listTitle">
+      <div class="list-head"><h2 id="listTitle">Músicas disponíveis</h2><input id="search" class="search" type="search" placeholder="Buscar música ou artista…" aria-label="Buscar música ou artista"></div>
+      <ul id="tracks" aria-live="polite"></ul>
+    </section>
+    <p class="foot">Ouça online ou baixe suas faixas favoritas. Disponibilize apenas músicas que você tem autorização para compartilhar.</p>
+  </main>
+  <script>
+    const player = document.querySelector('#player');
+    const list = document.querySelector('#tracks');
+    const search = document.querySelector('#search');
+    const count = document.querySelector('#count');
+    const currentDownload = document.querySelector('#currentDownload');
+    const nowTitle = document.querySelector('#nowTitle');
+    const nowArtist = document.querySelector('#nowArtist');
+    let tracks = [];
+    let currentIndex = -1;
+
+    function trackUrl(file) {
+      if (typeof file !== 'string' || !file.startsWith('music/') || file.includes('..') || file.includes('\\') || file.includes('?') || file.includes('#')) return null;
+      return file.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function play(index) {
+      if (!tracks[index]) return;
+      currentIndex = index;
+      const track = tracks[index];
+      player.src = track.url;
+      nowTitle.textContent = track.title;
+      nowArtist.textContent = track.artist || 'Ivanildo Oliveira Produções';
+      currentDownload.href = track.url;
+      currentDownload.download = track.url.split('/').pop();
+      currentDownload.setAttribute('aria-disabled', 'false');
+      player.play().catch(() => {});
+      render();
+    }
+
+    function render() {
+      const query = search.value.trim().toLocaleLowerCase('pt-BR');
+      list.replaceChildren();
+      const visible = tracks.filter(track => `${track.title} ${track.artist}`.toLocaleLowerCase('pt-BR').includes(query));
+      count.textContent = `${tracks.length} ${tracks.length === 1 ? 'música' : 'músicas'}`;
+      if (!visible.length) {
+        const empty = document.createElement('li');
+        empty.className = 'empty';
+        empty.innerHTML = tracks.length ? 'Nenhuma música encontrada.' : '<strong>Nenhuma música publicada ainda.</strong><br>As faixas serão adicionadas em breve.';
+        list.append(empty);
+        return;
+      }
+      visible.forEach(track => {
+        const index = tracks.indexOf(track);
+        const item = document.createElement('li');
+        item.className = `track${index === currentIndex ? ' active' : ''}`;
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'track-play';
+        playButton.textContent = index === currentIndex ? 'Ⅱ' : '▶';
+        playButton.setAttribute('aria-label', `Tocar ${track.title}`);
+        playButton.addEventListener('click', () => play(index));
+        const info = document.createElement('div');
+        info.className = 'track-info';
+        const title = document.createElement('span');
+        title.className = 'track-title';
+        title.textContent = track.title;
+        const artist = document.createElement('span');
+        artist.className = 'track-artist';
+        artist.textContent = track.artist || 'Ivanildo Oliveira Produções';
+        info.append(title, artist);
+        const download = document.createElement('a');
+        download.className = 'button download';
+        download.href = track.url;
+        download.download = track.url.split('/').pop();
+        download.textContent = '⇩ Baixar';
+        download.setAttribute('aria-label', `Baixar ${track.title}`);
+        item.append(playButton, info, download);
+        list.append(item);
+      });
+    }
+
+    document.querySelector('#prev').addEventListener('click', () => { if (tracks.length) play((currentIndex - 1 + tracks.length) % tracks.length); });
+    document.querySelector('#next').addEventListener('click', () => { if (tracks.length) play((currentIndex + 1) % tracks.length); });
+    search.addEventListener('input', render);
+    player.addEventListener('ended', () => { if (tracks.length) play((currentIndex + 1) % tracks.length); });
+
+    fetch('./musicas.json', { cache: 'no-store' })
+      .then(response => { if (!response.ok) throw new Error('Não foi possível carregar a lista de músicas.'); return response.json(); })
+      .then(data => {
+        if (!data || !Array.isArray(data.tracks)) throw new Error('O arquivo musicas.json está em um formato inválido.');
+        tracks = data.tracks.filter(track => track && typeof track.title === 'string' && track.title.trim() && trackUrl(track.file))
+          .map(track => ({ title: track.title.trim(), artist: typeof track.artist === 'string' ? track.artist.trim() : '', url: trackUrl(track.file) }));
+        render();
+      })
+      .catch(error => { count.textContent = 'Erro'; list.innerHTML = `<li class="empty error">${error.message}</li>`; });
+  </script>
+</body>
+</html>
